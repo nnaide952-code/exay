@@ -6,6 +6,30 @@
   const { $, $$, ico, toast, escapeHtml, fmt, roundMoney } = R;
   const byId = (id) => document.getElementById(id);
 
+  // Базовый URL API (бот на Bothost). Если не задан — работаем локально.
+  const API = (window.RUBUP_API || "").replace(/\/+$/, "");
+
+  async function apiPost(path, body) {
+    if (!API) return null;
+    try {
+      const r = await fetch(API + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {})
+      });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  }
+  async function apiGet(path) {
+    if (!API) return null;
+    try {
+      const r = await fetch(API + path);
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  }
+
   /* =========================================================
      CREATE DEAL
      ========================================================= */
@@ -108,7 +132,7 @@
     toast(R.t("flows.giftAdded", { title: gift.title }));
   }
 
-  function handleCreateDeal() {
+  async function handleCreateDeal() {
     clearCreateErrors();
     const link = giftLink.value.trim();
     const amount = R.parseAmount(dealAmount.value);
@@ -172,10 +196,27 @@
       completedAt: null,
       isSeed: false
     };
+
+    // локально
     R.state.deals.unshift(deal);
     R.saveState();
     R.renderHome();
     R.closeAllSheets();
+
+    // синхронизация с ботом (API)
+    await apiPost("/api/deal", {
+      code: deal.code,
+      title: deal.title,
+      amount: deal.amount,
+      currency: deal.currency,
+      sellerId: deal.sellerId,
+      sellerName: deal.sellerName,
+      giftLink: deal.giftLink,
+      image: deal.image,
+      status: deal.status,
+      createdAt: deal.createdAt
+    });
+
     toast(R.t("create.done"));
     R.openDeal(deal.id);
   }
@@ -216,7 +257,7 @@
       if (clean !== raw) {
         dealAmount.value = clean;
         const nextPos = Math.max(0, pos - (raw.length - clean.length));
-        try { dealAmount.setSelectionRange(nextPos, nextPos); } catch (err) { /* no-op */ }
+        try { dealAmount.setSelectionRange(nextPos, nextPos); } catch (err) {}
       }
       clearFieldError(amountField, amountError);
     });
@@ -278,7 +319,7 @@
           const m = segs[i].match(/^([a-z0-9]{6,12})$/i);
           if (m) return m[1].toLowerCase();
         }
-      } catch (err) { /* fall through */ }
+      } catch (err) {}
     }
     s = s.replace(/^#/, "").replace(/^deal[_-]/i, "");
     const tail = s.match(/([a-z0-9]{6,12})\s*$/i);
@@ -295,10 +336,48 @@
       return dc === code || di === code || shortId === code;
     }) || null;
   }
-  function handleFindDeal() {
+
+  async function handleFindDeal() {
     const raw = joinCode.value.trim();
     if (!raw) { showJoinError(R.t("join.err.empty")); return; }
-    const deal = findDealByCode(raw);
+
+    let deal = findDealByCode(raw);
+
+    // Если локально нет — пробуем API
+    if (!deal && API) {
+      const code = extractDealCode(raw);
+      if (code && code.length >= 6) {
+        const remote = await apiGet("/api/deal/" + code.toUpperCase());
+        if (remote && remote.code) {
+          deal = {
+            id: "deal_" + String(remote.code).toLowerCase(),
+            code: String(remote.code).toLowerCase(),
+            title: remote.title,
+            amount: remote.amount,
+            currency: remote.currency,
+            sellerId: remote.seller_id,
+            sellerName: remote.seller_name,
+            buyerId: remote.buyer_id,
+            buyerName: remote.buyer_name,
+            giftLink: remote.gift_link,
+            image: remote.image,
+            art: remote.image,
+            artTone: "nft",
+            status: remote.status,
+            commissionRate: 0.05,
+            createdAt: remote.created_at,
+            paidAt: remote.paid_at,
+            giftSentAt: null,
+            completedAt: remote.completed_at,
+            isSeed: false
+          };
+          R.state.deals.push(deal);
+          R.saveState();
+          R.renderHome();
+        }
+      }
+    }
+
     if (!deal) {
       showJoinError(R.t("join.err.notFound"));
       toast(R.t("join.notFound.toast"));
@@ -307,6 +386,7 @@
     R.closeAllSheets();
     R.openDeal(deal.id);
   }
+
   function bindJoin() {
     joinCode.addEventListener("input", () => {
       clearJoinError();
@@ -468,7 +548,7 @@
       if (clean !== raw) {
         input.value = clean;
         const nextPos = Math.max(0, pos - (raw.length - clean.length));
-        try { input.setSelectionRange(nextPos, nextPos); } catch (err) { /* no-op */ }
+        try { input.setSelectionRange(nextPos, nextPos); } catch (err) {}
       }
       withdrawDraft = input.value;
       clearFieldError(field, errorEl);
@@ -519,6 +599,8 @@
   R.renderWithdrawSheet = renderWithdrawSheet;
   R.renderGiftList = renderGiftList;
   R.renderChosenGift = renderChosenGift;
+  R.apiPost = apiPost;
+  R.apiGet = apiGet;
 
   bindCreate();
   bindJoin();
