@@ -6,7 +6,6 @@
   const { $, $$, ico, toast, escapeHtml, fmt, roundMoney } = R;
   const byId = (id) => document.getElementById(id);
 
-  // Базовый URL API (бот на Bothost). Если не задан — работаем локально.
   const API = (window.RUBUP_API || "").replace(/\/+$/, "");
 
   async function apiPost(path, body) {
@@ -45,7 +44,9 @@
   const amountError = byId("amountError");
   const amountSuffix = byId("amountSuffix");
   const giftList = byId("giftList");
+
   let payMethod = "stars";
+  let cardCurrency = "RUB";
   let selectedGift = null;
 
   function clearFieldError(field, errorEl) {
@@ -61,6 +62,22 @@
     }
   }
 
+  function renderCardCurrencyGrid() {
+    const grid = byId("cardCurGrid");
+    if (!grid) return;
+    grid.innerHTML = R.CARD_CURRENCIES.map((c) => `
+      <button class="card-cur-tile ${cardCurrency === c.code ? "is-active" : ""}" type="button" data-card-cur="${c.code}">
+        <span class="card-cur-glyph">${c.glyph}</span>
+        <span class="card-cur-code">${c.code}</span>
+      </button>`).join("");
+    grid.querySelectorAll("[data-card-cur]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cardCurrency = btn.dataset.cardCur;
+        renderCardCurrencyGrid();
+      });
+    });
+  }
+
   function applyPayMethod(method) {
     payMethod = ["stars", "gram", "card"].includes(method) ? method : "stars";
     $$(".pay-tile[data-pay]", sheetCreate).forEach((tile) => {
@@ -68,6 +85,11 @@
       tile.classList.toggle("is-active", on);
       tile.setAttribute("aria-checked", on ? "true" : "false");
     });
+
+    const cardPicker = byId("cardCurrencyPicker");
+    if (cardPicker) cardPicker.hidden = payMethod !== "card";
+    if (payMethod === "card") renderCardCurrencyGrid();
+
     if (amountSuffix) {
       if (payMethod === "card") amountSuffix.innerHTML = '<span class="rub-symbol">₽</span>';
       else amountSuffix.innerHTML = R.currencyIcon(payMethod, payMethod === "gram" ? "s32" : "s24");
@@ -94,6 +116,7 @@
     if (giftLink) giftLink.value = "";
     if (dealAmount) dealAmount.value = "";
     selectedGift = null;
+    cardCurrency = "RUB";
     clearCreateErrors();
     applyPayMethod("stars");
     renderChosenGift();
@@ -126,7 +149,7 @@
     clearFieldError(giftLinkField, giftLinkError);
     if (!dealAmount.value.trim()) dealAmount.value = String(gift.amount);
     clearFieldError(amountField, amountError);
-    applyPayMethod(gift.currency);
+    applyPayMethod(gift.currency === "card" ? "card" : gift.currency);
     renderChosenGift();
     R.closeSheet();
     toast(R.t("flows.giftAdded", { title: gift.title }));
@@ -184,6 +207,7 @@
       artTone: info.tone || "nft",
       amount: roundMoney(amount),
       currency: payMethod,
+      cardCurrency: payMethod === "card" ? cardCurrency : null,
       commissionRate: 0.05,
       status: "pending_participant",
       sellerId: R.state.id,
@@ -197,18 +221,17 @@
       isSeed: false
     };
 
-    // локально
     R.state.deals.unshift(deal);
     R.saveState();
     R.renderHome();
     R.closeAllSheets();
 
-    // синхронизация с ботом (API)
     await apiPost("/api/deal", {
       code: deal.code,
       title: deal.title,
       amount: deal.amount,
       currency: deal.currency,
+      cardCurrency: deal.cardCurrency,
       sellerId: deal.sellerId,
       sellerName: deal.sellerName,
       giftLink: deal.giftLink,
@@ -343,7 +366,6 @@
 
     let deal = findDealByCode(raw);
 
-    // Если локально нет — пробуем API
     if (!deal && API) {
       const code = extractDealCode(raw);
       if (code && code.length >= 6) {
@@ -355,6 +377,7 @@
             title: remote.title,
             amount: remote.amount,
             currency: remote.currency,
+            cardCurrency: remote.card_currency || null,
             sellerId: remote.seller_id,
             sellerName: remote.seller_name,
             buyerId: remote.buyer_id,
