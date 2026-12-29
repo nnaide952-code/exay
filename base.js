@@ -74,7 +74,7 @@
     const base = {
       id: identity.id, profile: { name: identity.name, handle: identity.handle, avatar: identity.avatar },
       theme: "dark", lang: "ru", activeCurrency: "stars",
-      balance: { stars: 100, gram: 0, cards: zeroCards() },
+      balance: { stars: 0, gram: 0, cards: zeroCards() },
       reqs: { star: "@uraganhokae", gram: "", card: "", phone: "" },
       stats: {}, deals: [], withdrawals: []
     };
@@ -104,7 +104,6 @@
     else { try { localStorage.setItem("rubup_miniapp_v2", JSON.stringify(state)); } catch (err) { /* no-op */ } }
   }
 
-  /* ---------- formatting ---------- */
   function roundMoney(value) {
     const n = Number(value);
     if (!isFinite(n)) return 0;
@@ -137,11 +136,6 @@
     return `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   }
 
-  /* ---------- icons: PNG-ассеты с фолбэком на SVG ---------- */
-  // Один раз проверяем наличие PNG (assets/stars.png и т.д.):
-  // есть — рисуем PNG, нет — молча остаёмся на SVG (без ошибок в консоли).
-  // В наборе приложения есть gram.png; stars.png и card.png не поставляются,
-  // поэтому не запрашиваем отсутствующие файлы и не засоряем консоль ошибками.
   const PNG_STATE = { stars: "fail", gram: "unknown", card: "fail" };
   function probeCurrencyPng(key) {
     if (PNG_STATE[key] !== "unknown") return;
@@ -207,7 +201,6 @@
     return `${fmt(amount)} ${cfg.text}`;
   }
 
-  /* ---------- баланс и активная валюта ---------- */
   function activeCurrency() {
     const code = state.activeCurrency || "stars";
     if (code === "stars" || code === "gram" || CARD_BY_CODE[code]) return code;
@@ -225,7 +218,6 @@
     return { code: c.code, name: c.name, iconHtml: cardBadge(c.code, "s21") };
   }
 
-  /* ---------- палитра "Валюта" под чипом баланса ---------- */
   function renderCurrencyPop() {
     const pop = $("#currencyPop");
     if (!pop) return;
@@ -286,7 +278,6 @@
     toast(t("toast.currency", { name: meta.name }));
   }
 
-  /* ---------- выбор языка (RU / EN / 中文) ---------- */
   function renderLangPop() {
     const pop = $("#langPop");
     if (!pop) return;
@@ -363,7 +354,6 @@
     if (changed) toast(t("lang.changed", { lang: I18N.langMeta(next).name }));
   }
 
-  /* ---------- NFT-подарки: slug, картинка, название ---------- */
   function parseNftRef(input) {
     const raw = String(input == null ? "" : input).trim();
     if (!raw) return null;
@@ -415,7 +405,6 @@
     if (nft) {
       return { title: nft.title, slug: nft.slug, image: nft.image, art: nft.image, tone: "nft", link: nft.link };
     }
-    // Не NFT-ссылка: пробуем собрать осмысленное название из пути
     let path = raw;
     try {
       if (/^https?:\/\//i.test(raw)) path = new URL(raw).pathname;
@@ -435,7 +424,6 @@
     return { title: title || t("gift.defaultTitle"), slug: "", image: "", art: "", tone: "fallback" };
   }
 
-  /* ---------- даты, коды ---------- */
   function dayStart(ts) {
     const d = new Date(ts);
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -473,7 +461,6 @@
     return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   }
 
-  /* ---------- toast ---------- */
   function toast(message) {
     const el = $("#toast");
     if (!el) return;
@@ -483,7 +470,6 @@
     toastTimer = window.setTimeout(() => el.classList.remove("is-visible"), 2400);
   }
 
-  /* ---------- theme ---------- */
   function applyTheme() {
     const light = state.theme === "light";
     document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
@@ -497,7 +483,6 @@
     } catch (err) { /* no-op */ }
   }
 
-  /* ---------- telegram ---------- */
   function initTelegram() {
     try {
       tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -524,7 +509,6 @@
     } catch (err) { /* no-op */ }
   }
 
-  /* ---------- background: stars + slowly falling snow ---------- */
   let starRaf = 0;
   let snowField = null;
   const skyCanvas = document.createElement("canvas");
@@ -645,7 +629,6 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(skyCanvas, 0, 0, w, h);
-    // статичный кадр виден сразу (и остаётся при prefers-reduced-motion)
     for (let i = 0; i < flakes.length; i++) drawFlake(ctx, flakes[i], 0.6 + i * 0.37);
     if (reducedMotion() || document.hidden) return;
     snowField.last = performance.now();
@@ -667,10 +650,8 @@
     if (motionMq.addEventListener) motionMq.addEventListener("change", scheduleStarfield);
   } catch (err) { /* no-op */ }
 
-  /* ---------- views & tabs ---------- */
   const VIEW_IDS = { home: "view-home", deal: "view-deal", wallet: "view-wallet", profile: "view-profile" };
   const VIEW_ORDER = { home: 0, deal: 0, wallet: 1, profile: 2 };
-  let viewLeaveTimer = 0;
 
   function moveTabIndicator(name) {
     const ind = $("#tabInd");
@@ -678,47 +659,23 @@
     const idx = VIEW_ORDER[name] != null ? VIEW_ORDER[name] : 0;
     ind.style.transform = `translate3d(${idx * 100}%, 0, 0)`;
   }
-  function finishLeavingViews() {
-    $$(".view.is-leaving").forEach((el) => {
-      el.hidden = true;
-      el.classList.remove("is-leaving", "to-left", "to-right");
-    });
-    window.clearTimeout(viewLeaveTimer);
-  }
+
+  // Без анимаций переключения страниц — только мгновенное скрытие/показ
   function showView(name) {
     if (!VIEW_IDS[name]) name = "home";
     closeCurrencyPop();
     closeLangPop();
     const targetId = VIEW_IDS[name];
     if (activeView === name) {
-      window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+      window.scrollTo(0, 0);
       return;
     }
-    const prevIndex = VIEW_ORDER[activeView] != null ? VIEW_ORDER[activeView] : 0;
-    const nextIndex = VIEW_ORDER[name] != null ? VIEW_ORDER[name] : 0;
-    const dir = nextIndex >= prevIndex ? 1 : -1;
-    const prevEl = activeView ? document.getElementById(VIEW_IDS[activeView]) : null;
-    const view = document.getElementById(targetId);
-    finishLeavingViews();
-    if (prevEl && prevEl !== view && !prevEl.hidden) {
-      prevEl.classList.remove("is-entering");
-      prevEl.classList.add("is-leaving", dir > 0 ? "to-left" : "to-right");
-      viewLeaveTimer = window.setTimeout(() => {
-        prevEl.hidden = true;
-        prevEl.classList.remove("is-leaving", "to-left", "to-right");
-      }, 240);
-    }
     Object.values(VIEW_IDS).forEach((id) => {
-      if (id === targetId || (prevEl && id === prevEl.id)) return;
       const el = document.getElementById(id);
-      if (el) el.hidden = true;
+      if (!el) return;
+      el.classList.remove("is-entering", "from-left", "from-right", "is-leaving", "to-left", "to-right");
+      el.hidden = id !== targetId;
     });
-    if (view) {
-      view.hidden = false;
-      view.classList.remove("is-entering", "from-left", "from-right", "is-leaving", "to-left", "to-right");
-      void view.offsetWidth;
-      view.classList.add("is-entering", dir > 0 ? "from-right" : "from-left");
-    }
     $$(".tab").forEach((tab) => {
       const tabName = tab.dataset.tab;
       const on = name === "deal" ? tabName === "home" : tabName === name;
@@ -732,7 +689,6 @@
     updateTelegramBackButton();
   }
 
-  /* ---------- sheets ---------- */
   const sheetStack = [];
   let confirmCallback = null;
 
@@ -807,7 +763,6 @@
     openSheet("sheetConfirm", { stacked: sheetStack.length > 0, focus: "confirmOk" });
   }
 
-  /* ---------- clipboard ---------- */
   async function copyText(text, message) {
     let ok = false;
     const value = String(text == null ? "" : text);
@@ -849,7 +804,6 @@
     }
   }
 
-  /* ---------- rendering: shared ---------- */
   function updateBalanceUI() {
     const code = activeCurrency();
     const meta = currencyMeta(code);
@@ -930,7 +884,6 @@
     }).join("");
   }
 
-  /* ---------- global events ---------- */
   function bindGlobalEvents() {
     $$(".tab").forEach((tab) => {
       tab.addEventListener("click", () => showView(tab.dataset.tab));
@@ -964,7 +917,6 @@
       });
     }
 
-    // чип баланса открывает палитру валют (а не кошелёк)
     const balanceChip = $("#balanceChip");
     if (balanceChip) {
       balanceChip.addEventListener("click", (event) => {
@@ -1055,7 +1007,6 @@
     window.addEventListener("orientationchange", () => window.setTimeout(scheduleStarfield, 120));
   }
 
-  /* ---------- init ---------- */
   let bannerPepeAnimation = null;
   let bannerPepeReflectionAnimation = null;
   function initBannerPepe() {
