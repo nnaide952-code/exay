@@ -1,5 +1,3 @@
-<script>window.RUBUP_API = "https://твой-бот.bothost.ru";</script>
-
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
@@ -12,6 +10,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="styles-screens.css">
   <link rel="stylesheet" href="styles-sheets.css">
+  <script>window.RUBUP_API = "https://твой-бот.bothost.ru";</script>
   <script src="assets/telegram-web-app.js" defer></script>
   <script src="assets/lottie.min.js" defer></script>
   <script src="assets/pepe-animation.js" defer></script>
@@ -23,89 +22,44 @@
 
   <style>
     /* ===== ПЕПЕ НА ЛЬДУ + ОТРАЖЕНИЕ ===== */
-    .banner{
-      position: relative;
-      overflow: hidden;
-    }
+    .banner{ position: relative; overflow: hidden; }
 
     .banner-pepe-wrap{
-      position: absolute;
-      right: 4%;
-      bottom: 0;
-      width: 50%;
-      height: 96%;
-      pointer-events: none;
-      z-index: 3;
-      transition: transform .45s cubic-bezier(.22,1,.36,1);
-      will-change: transform;
+      position: absolute; right: 4%; bottom: 0; width: 50%; height: 96%;
+      pointer-events: none; z-index: 3;
+      transition: transform .45s cubic-bezier(.22,1,.36,1); will-change: transform;
     }
     .banner:hover .banner-pepe-wrap{ transform: scale(1.06); }
     .banner:active .banner-pepe-wrap{ transform: scale(1.10); }
 
     .banner-ice{
-      position: absolute;
-      left: 6%;
-      right: 6%;
-      bottom: 0;
-      height: 16%;
+      position: absolute; left: 6%; right: 6%; bottom: 0; height: 16%;
       border-radius: 50%;
-      background:
-        radial-gradient(ellipse at 50% 40%, rgba(190,230,255,.55) 0%, rgba(120,180,255,.25) 45%, transparent 75%);
-      filter: blur(3px);
-      z-index: 1;
+      background: radial-gradient(ellipse at 50% 40%, rgba(190,230,255,.55) 0%, rgba(120,180,255,.25) 45%, transparent 75%);
+      filter: blur(3px); z-index: 1;
     }
 
     .banner-pepe{
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
+      position: relative; z-index: 2; width: 100%; height: 100%;
+      display: flex; align-items: flex-end; justify-content: center;
     }
-    .banner-pepe canvas,
-    .banner-pepe svg{
-      max-width: 100%;
-      max-height: 100%;
-      display: block;
-    }
+    .banner-pepe canvas, .banner-pepe svg{ max-width: 100%; max-height: 100%; display: block; }
 
-    /* Отражение: перевёрнутая копия Пепе, размытая и угасающая книзу */
     .banner-pepe-reflection{
-      position: absolute;
-      right: 4%;
-      bottom: 0;
-      width: 50%;
-      height: 36%;
-      pointer-events: none;
-      z-index: 2;
-      transform-origin: bottom center;
-      opacity: .42;
-      filter: blur(2.2px);
+      position: absolute; right: 4%; bottom: 0; width: 50%; height: 36%;
+      pointer-events: none; z-index: 2; transform-origin: bottom center;
+      opacity: .42; filter: blur(2.2px);
       -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.25) 45%, transparent 85%);
       mask-image: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.25) 45%, transparent 85%);
       overflow: hidden;
       transition: transform .45s cubic-bezier(.22,1,.36,1);
     }
-
-    /* Внутренняя копия: сам контейнер с Пепе, отражённый по вертикали */
     .banner-pepe-reflection .reflection-inner{
-      position: absolute;
-      inset: 0;
-      transform: scaleY(-1);
-      transform-origin: bottom center;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
+      position: absolute; inset: 0; transform: scaleY(-1); transform-origin: bottom center;
+      display: flex; align-items: flex-end; justify-content: center;
     }
     .banner-pepe-reflection .reflection-inner canvas,
-    .banner-pepe-reflection .reflection-inner svg{
-      max-width: 100%;
-      max-height: 100%;
-      display: block;
-    }
-
+    .banner-pepe-reflection .reflection-inner svg{ max-width: 100%; max-height: 100%; display: block; }
     .banner:hover .banner-pepe-reflection{ transform: scale(1.04); }
     .banner:active .banner-pepe-reflection{ transform: scale(1.07); }
   </style>
@@ -116,25 +70,17 @@
 <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="gradStar" x1="6" y1="3" x2="26" y2="30" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFF29B"/>
-      <stop offset=".36" stop-color="#FFD33F"/>
-      <stop offset=".76" stop-color="#FFAD1F"/>
-      <stop offset="1" stop-color="#F08A0F"/>
+      <stop offset="0" stop-color="#FFF29B"/><stop offset=".36" stop-color="#FFD33F"/>
+      <stop offset=".76" stop-color="#FFAD1F"/><stop offset="1" stop-color="#F08A0F"/>
     </linearGradient>
     <linearGradient id="gradGram" x1="7" y1="4" x2="25" y2="29" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7CEBFF"/>
-      <stop offset=".5" stop-color="#2F91FF"/>
-      <stop offset="1" stop-color="#1957D8"/>
+      <stop offset="0" stop-color="#7CEBFF"/><stop offset=".5" stop-color="#2F91FF"/><stop offset="1" stop-color="#1957D8"/>
     </linearGradient>
     <linearGradient id="gradCard" x1="7" y1="4" x2="26" y2="29" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#A9F4FF"/>
-      <stop offset=".5" stop-color="#44B9FF"/>
-      <stop offset="1" stop-color="#1E7EE8"/>
+      <stop offset="0" stop-color="#A9F4FF"/><stop offset=".5" stop-color="#44B9FF"/><stop offset="1" stop-color="#1E7EE8"/>
     </linearGradient>
     <linearGradient id="gradSnow" x1="203" y1="0" x2="203" y2="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset=".58" stop-color="#EFF5FF"/>
-      <stop offset="1" stop-color="#C9D7F2"/>
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".58" stop-color="#EFF5FF"/><stop offset="1" stop-color="#C9D7F2"/>
     </linearGradient>
   </defs>
 
@@ -204,8 +150,7 @@
 
   <symbol id="i-clock" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="9"/>
-      <path d="M12 7.4V12l3.1 1.9"/>
+      <circle cx="12" cy="12" r="9"/><path d="M12 7.4V12l3.1 1.9"/>
     </g>
   </symbol>
 
@@ -215,15 +160,13 @@
 
   <symbol id="i-check-circle" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="9"/>
-      <path d="m8 12.2 2.8 2.8 5.4-5.5"/>
+      <circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8 5.4-5.5"/>
     </g>
   </symbol>
 
   <symbol id="i-warning" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 3.7 21.4 19.8H2.6L12 3.7Z"/>
-      <path d="M12 9.3v4.5M12 16.9h.01"/>
+      <path d="M12 3.7 21.4 19.8H2.6L12 3.7Z"/><path d="M12 9.3v4.5M12 16.9h.01"/>
     </g>
   </symbol>
 
@@ -244,8 +187,7 @@
 
   <symbol id="i-pencil" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 20l1-4.6L16.4 4a2.1 2.1 0 0 1 3 3L8 18.4 4 20Z"/>
-      <path d="m14.5 6 3 3"/>
+      <path d="M4 20l1-4.6L16.4 4a2.1 2.1 0 0 1 3 3L8 18.4 4 20Z"/><path d="m14.5 6 3 3"/>
     </g>
   </symbol>
 
@@ -329,7 +271,7 @@
           <div class="banner-line3" data-i18n="banner.l3">5% от суммы сделки.</div>
         </div>
 
-        <!-- ОТРАЖЕНИЕ ПЕПЕ (перевёрнутая копия) -->
+        <!-- ОТРАЖЕНИЕ ПЕПЕ -->
         <div class="banner-pepe-reflection" id="bannerPepeReflection" aria-hidden="true">
           <div class="reflection-inner" id="bannerPepeReflectionInner"></div>
         </div>
@@ -400,7 +342,7 @@
       <div class="card help-card">
         <span class="help-title" data-i18n="help.title">Помощь</span>
         <button class="handle-copy" type="button" data-copy="@RubUpOfficialManager" data-copy-msg="Ник @RubUpOfficialManager скопирован" aria-label="Скопировать ник поддержки @RubUpOfficialManager">
-          <span>@otc_bank</span>
+          <span>@RubUpOfficialManager</span>
           <svg class="ico s20" aria-hidden="true"><use href="#i-copy"></use></svg>
         </button>
       </div>
@@ -449,8 +391,8 @@
 
       <div class="card help-card">
         <span class="help-title" data-i18n="help.title">Помощь</span>
-        <button class="handle-copy" type="button" data-copy="@otc_bank" data-copy-msg="Ник @otc_bank скопирован" aria-label="Скопировать ник поддержки @otc_bank">
-          <span>@otc_bank</span>
+        <button class="handle-copy" type="button" data-copy="@RubUpOfficialManager" data-copy-msg="Ник @RubUpOfficialManager скопирован" aria-label="Скопировать ник поддержки @RubUpOfficialManager">
+          <span>@RubUpOfficialManager</span>
           <svg class="ico s20" aria-hidden="true"><use href="#i-copy"></use></svg>
         </button>
       </div>
