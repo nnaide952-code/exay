@@ -1,28 +1,5 @@
 /* =========================================================
    RubUP — локальная база данных (localStorage)
-   ---------------------------------------------------------
-   Структура:
-     rubup_db = {
-       schema: 3,
-       currentUserId: "tg_123456" | "demo-user",
-       users: {
-         "<userId>": {
-           id, createdAt, updatedAt,
-           profile:  { name, handle, avatar, tgId, username },
-           theme, lang, activeCurrency,
-           balance:  { stars, gram, cards: { RUB, KZT, UAH, BYN, AZN, AMD, EUR, UZS } },
-           reqs:     { star, gram, card, phone },
-           stats:    { completedAsSeller, completedAsBuyer, activeDeals, createdDeals, totalDeals, withdrawals },
-           deals:    [ ... ],
-           withdrawals: [ ... ]
-         }
-       }
-     }
-
-   У каждого пользователя (id из Telegram) — своя запись со своими
-   сделками, балансом, реквизитами и настройками.
-   Позже этот слой можно заменить на запросы к боту/API:
-   наружу торчат только getIdentity / openUser / saveUser / resetUser / readDb.
    ========================================================= */
 (function () {
   "use strict";
@@ -54,7 +31,6 @@
     return cards;
   }
 
-  /* ---------- личность пользователя ---------- */
   function getIdentity() {
     try {
       const tg = window.Telegram && window.Telegram.WebApp;
@@ -78,9 +54,7 @@
     return Object.assign({}, DEMO_IDENTITY);
   }
 
-  /* ---------- стартовые данные нового пользователя ---------- */
   function seedDeals(user) {
-    // Новые пользователи начинают без искусственно добавленных сделок.
     return [];
   }
 
@@ -116,7 +90,7 @@
       theme: "dark",
       lang: "ru",
       activeCurrency: "stars",
-      balance: { stars: 100, gram: 0, cards: zeroCards() },
+      balance: { stars: 0, gram: 0, cards: zeroCards() },
       reqs: {
         star: ident.username ? "@" + ident.username : (ident.demo ? "@truebarp" : ""),
         gram: "", card: "", phone: ""
@@ -129,7 +103,6 @@
     return computeStats(user);
   }
 
-  /* ---------- чтение / запись ---------- */
   function emptyDb() {
     return { schema: SCHEMA, currentUserId: null, users: {} };
   }
@@ -168,7 +141,6 @@
     const ident = identity || getIdentity();
     user.profile = Object.assign({}, base.profile, user.profile || {});
     if (ident && !ident.demo) {
-      // профиль из Telegram всегда актуальнее локальной копии
       user.profile.name = ident.name;
       user.profile.handle = ident.handle;
       user.profile.avatar = ident.avatar || "assets/avatar.svg";
@@ -194,7 +166,6 @@
     user.reqs = Object.assign({ star: "", gram: "", card: "", phone: "" }, user.reqs || {});
     user.deals = Array.isArray(user.deals) ? user.deals : base.deals;
     user.withdrawals = Array.isArray(user.withdrawals) ? user.withdrawals : [];
-    // совместимость со старыми записями, где участник обозначался как "me"
     user.deals.forEach((d) => {
       if (d.sellerId === "me") d.sellerId = user.id;
       if (d.buyerId === "me") d.buyerId = user.id;
