@@ -5,12 +5,11 @@
   if (!R) return;
   const { ico, toast, escapeHtml, fmt, roundMoney } = R;
   const view = document.getElementById("view-deal");
-  const SUPPORT = "@otc_bank";
+  const SUPPORT = "@RubUpOfficialManager";
   const CANCELLABLE = ["pending_participant", "awaiting_payment"];
 
-  /* =========================================================
-     HELPERS
-     ========================================================= */
+  let pollTimer = null;
+
   function dealLink(d) {
     return `https://t.me/rubup_bot/app?startapp=deal_${d.code}`;
   }
@@ -41,9 +40,6 @@
     return "⭐";
   }
 
-  /* =========================================================
-     CARDS
-     ========================================================= */
   function membersCard(d, role) {
     const you = (r) => (role === r ? R.t("deal.role.you") : "");
     const sellerName = d.sellerId === R.state.id ? R.state.profile.name : (d.sellerName || R.t("deal.role.seller"));
@@ -284,9 +280,6 @@
     return `<button class="btn-cancel" type="button" data-deal-action="cancel">${R.t("deal.cancel.btn")}</button>`;
   }
 
-  /* =========================================================
-     RENDER
-     ========================================================= */
   function renderDeal() {
     if (!view) return;
     const d = R.state.deals.find((x) => x.id === R.currentDealId);
@@ -324,9 +317,6 @@
     `;
   }
 
-  /* =========================================================
-     COMPLETION & CONFETTI
-     ========================================================= */
   function launchConfetti() {
     try {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -383,8 +373,11 @@
       } else if (d.currency === "gram") {
         R.state.balance.gram = roundMoney(R.state.balance.gram + d.amount);
         msg = R.t("deal.toast.completed.gram", { amount: fmt(d.amount) });
-      } else {
-        msg = R.t("deal.toast.completed.card");
+      } else if (d.currency === "card") {
+        const cc = d.cardCurrency || "RUB";
+        R.state.balance.cards = R.state.balance.cards || {};
+        R.state.balance.cards[cc] = roundMoney((R.state.balance.cards[cc] || 0) + d.amount);
+        msg = R.t("deal.toast.completed.card", { amount: fmt(d.amount), currency: cc });
       }
     } else if (d.buyerId === R.state.id) {
       msg = R.t("deal.toast.buyerDone");
@@ -396,9 +389,6 @@
     toast(msg);
   }
 
-  /* =========================================================
-     ACTIONS
-     ========================================================= */
   function withBuyer(d, id, name) {
     d.buyerId = id;
     d.buyerName = name;
@@ -420,6 +410,7 @@
         withBuyer(d, R.state.id, R.state.profile.name);
         d.status = "awaiting_payment";
         refresh();
+        if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${d.code}/join`, { buyerId: R.state.id, buyerName: R.state.profile.name }).catch(() => {});
         toast("Вы присоединились к сделке. Оплатите её, чтобы продолжить");
         return;
       }
@@ -442,6 +433,7 @@
       case "confirm-receipt": {
         if (role !== "buyer" || d.status !== "awaiting_receipt") return;
         completeDeal(d);
+        if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${d.code}/confirm-receipt`, {}).catch(() => {});
         return;
       }
       case "cancel": {
@@ -461,6 +453,7 @@
             R.saveState();
             R.refreshAll();
             if (R.currentDealId === dealId) renderDeal();
+            if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${cur.code}/cancel`, {}).catch(() => {});
             toast("Сделка отменена");
           }
         });
@@ -471,9 +464,31 @@
     }
   }
 
-  /* =========================================================
-     OPEN / INIT
-     ========================================================= */
+  function startPoll(code) {
+    stopPoll();
+    if (typeof R.apiGet !== "function") return;
+    pollTimer = setInterval(async () => {
+      try {
+        const remote = await R.apiGet("/api/deal/" + String(code).toUpperCase());
+        if (!remote || !remote.code) return;
+        const local = R.state.deals.find((x) => String(x.code).toLowerCase() === String(remote.code).toLowerCase());
+        if (!local) return;
+        if (remote.status && remote.status !== local.status) {
+          local.status = remote.status;
+          if (remote.card_currency) local.cardCurrency = remote.card_currency;
+          if (remote.buyer_id) local.buyerId = remote.buyer_id;
+          if (remote.buyer_name) local.buyerName = remote.buyer_name;
+          R.saveState();
+          R.refreshAll();
+          if (R.currentDealId === local.id) renderDeal();
+        }
+      } catch (e) { /* no-op */ }
+    }, 5000);
+  }
+  function stopPoll() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
   function openDeal(id) {
     const d = R.state.deals.find((x) => x.id === id);
     if (!d) {
@@ -484,11 +499,13 @@
     R.closeAllSheets();
     renderDeal();
     R.showView("deal");
+    startPoll(d.code);
   }
 
   if (view) {
     view.addEventListener("click", (event) => {
       if (event.target.closest("[data-go-home]")) {
+        stopPoll();
         R.showView("home");
         return;
       }
@@ -500,8 +517,10 @@
 
   R._openDeal = openDeal;
   R.resetDeal = () => {
+    stopPoll();
     R.currentDealId = null;
     if (view) view.innerHTML = "";
   };
   R.renderDeal = renderDeal;
+  R.stopDealPoll = stopPoll;
 })();
