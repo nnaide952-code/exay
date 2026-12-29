@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="styles-screens.css">
   <link rel="stylesheet" href="styles-sheets.css">
-  <script>window.RUBUP_API = "https://твой-бот.bothost.ru";</script>
+  <script>window.RUBUP_API = "https://slvor.bothost.tech";</script>
   <script src="assets/telegram-web-app.js" defer></script>
   <script src="assets/lottie.min.js" defer></script>
   <script src="assets/pepe-animation.js" defer></script>
@@ -62,6 +62,23 @@
     .banner-pepe-reflection .reflection-inner svg{ max-width: 100%; max-height: 100%; display: block; }
     .banner:hover .banner-pepe-reflection{ transform: scale(1.04); }
     .banner:active .banner-pepe-reflection{ transform: scale(1.07); }
+
+    /* ===== ВЫБОР ВАЛЮТЫ КАРТЫ ===== */
+    .card-cur-picker{ margin-top: 6px; }
+    .card-cur-grid{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .card-cur-tile{
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 10px 4px; border-radius: 14px; cursor: pointer;
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+      color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700;
+      transition: background .2s, border-color .2s;
+    }
+    .card-cur-tile.is-active{
+      border-color: #6c7bff;
+      background: linear-gradient(160deg, rgba(91,108,255,.25), rgba(168,85,247,.2));
+    }
+    .card-cur-glyph{ font-size: 16px; font-weight: 900; }
+    .card-cur-code{ opacity: .75; }
   </style>
 </head>
 <body>
@@ -217,15 +234,14 @@
 <div class="app" id="app">
   <canvas id="starfield" aria-hidden="true"></canvas>
 
-  <!-- ============ HEADER ============ -->
   <header class="topbar">
     <button class="brand" id="brandBtn" type="button" aria-label="RubUP — на главную" data-i18n-aria="brand.aria">
       <img src="assets/logo_trim.png" alt="RubUP">
     </button>
     <div class="top-actions">
-      <button class="chip chip-balance" id="balanceChip" type="button" aria-label="Баланс: Звёзды 100. Выбрать валюту" aria-haspopup="true" aria-expanded="false" aria-controls="currencyPop">
+      <button class="chip chip-balance" id="balanceChip" type="button" aria-label="Баланс: Звёзды 0. Выбрать валюту" aria-haspopup="true" aria-expanded="false" aria-controls="currencyPop">
         <span class="chip-ico" id="chipIcon"></span>
-        <b id="headerBalance">100</b>
+        <b id="headerBalance">0</b>
         <svg class="ico s12 chip-caret" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
       </button>
       <button class="chip chip-lang" id="langBtn" type="button" aria-label="Язык интерфейса: русский" aria-haspopup="true" aria-expanded="false" aria-controls="langPop">
@@ -241,13 +257,11 @@
     </div>
   </header>
 
-  <!-- ============ CURRENCY & LANGUAGE POPOVERS ============ -->
   <div class="currency-pop" id="currencyPop" role="dialog" aria-label="Валюта" aria-hidden="true"></div>
   <div class="lang-pop" id="langPop" role="dialog" aria-label="Язык интерфейса" aria-hidden="true"></div>
 
   <main class="main" id="main">
 
-    <!-- ============ HOME ============ -->
     <section class="view" id="view-home" aria-label="Главная" data-i18n-aria="home.aria">
       <div class="banner">
         <img class="banner-bg" id="bannerImg" src="assets/banner_long.png" alt="Зимний пейзаж с домиком и ёлкой" data-i18n-alt="banner.alt">
@@ -271,12 +285,10 @@
           <div class="banner-line3" data-i18n="banner.l3">5% от суммы сделки.</div>
         </div>
 
-        <!-- ОТРАЖЕНИЕ ПЕПЕ -->
         <div class="banner-pepe-reflection" id="bannerPepeReflection" aria-hidden="true">
           <div class="reflection-inner" id="bannerPepeReflectionInner"></div>
         </div>
 
-        <!-- ПЕПЕ НА ЛЬДУ -->
         <div class="banner-pepe-wrap" aria-hidden="true">
           <div class="banner-ice"></div>
           <div class="banner-pepe" id="bannerPepe"></div>
@@ -299,10 +311,8 @@
       <div class="deal-list" id="dealList" aria-live="polite"></div>
     </section>
 
-    <!-- ============ DEAL (dynamic) ============ -->
     <section class="view" id="view-deal" aria-label="Сделка" data-i18n-aria="deal.aria" hidden></section>
 
-    <!-- ============ WALLET ============ -->
     <section class="view" id="view-wallet" aria-label="Кошелёк" data-i18n-aria="wallet.aria" hidden>
       <div class="page-actions">
         <button class="btn btn-primary btn-block" id="btnWithdraw" type="button" data-i18n="wallet.withdraw">Вывод</button>
@@ -313,7 +323,7 @@
         <div class="wallet-row">
           <span class="wallet-ico" data-currency-icon="stars" data-size="s32"></span>
           <span class="wallet-name" data-i18n="wallet.stars">Звёзды</span>
-          <span class="wallet-value" id="walletStars">100</span>
+          <span class="wallet-value" id="walletStars">0</span>
         </div>
         <div class="wallet-row">
           <span class="wallet-ico" data-currency-icon="gram" data-size="s38"></span>
@@ -348,7 +358,6 @@
       </div>
     </section>
 
-    <!-- ============ PROFILE ============ -->
     <section class="view" id="view-profile" aria-label="Профиль" data-i18n-aria="profile.aria" hidden>
       <div class="card profile-card">
         <div class="profile-head">
@@ -362,7 +371,7 @@
           <div class="balance-caption" data-i18n="profile.balance">Баланс</div>
           <div class="balance-value">
             <span data-currency-icon="stars" data-size="s32"></span>
-            <span id="profileBalance">100</span>
+            <span id="profileBalance">0</span>
           </div>
         </div>
         <div class="profile-actions">
@@ -396,11 +405,9 @@
           <svg class="ico s20" aria-hidden="true"><use href="#i-copy"></use></svg>
         </button>
       </div>
-
     </section>
   </main>
 
-  <!-- ============ TABBAR ============ -->
   <nav class="tabbar-dock" aria-label="Основная навигация" data-i18n-aria="nav.aria">
     <div class="tabbar">
       <div class="tabbar-snow" aria-hidden="true">
@@ -460,10 +467,8 @@
   </nav>
 </div>
 
-<!-- ============ SCRIM ============ -->
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 
-<!-- ============ CREATE DEAL SHEET ============ -->
 <div class="sheet" id="sheetCreate" role="dialog" aria-modal="true" aria-label="Создание сделки" aria-hidden="true" data-i18n-aria="create.aria">
   <div class="sheet-handle" aria-hidden="true"></div>
   <div class="field" id="giftLinkField">
@@ -504,6 +509,11 @@
     </button>
   </div>
 
+  <div class="card-cur-picker" id="cardCurrencyPicker" hidden>
+    <div class="sheet-label">Валюта карты</div>
+    <div class="card-cur-grid" id="cardCurGrid"></div>
+  </div>
+
   <div class="field amount-field" id="amountField">
     <input id="dealAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="Сумма сделки" aria-label="Сумма сделки" data-i18n-ph="amount.placeholder" data-i18n-aria="amount.aria">
     <span class="amount-suffix" id="amountSuffix" aria-hidden="true">
@@ -515,7 +525,6 @@
   <button class="btn btn-primary btn-block btn-sheet-main" id="btnCreateDeal" type="button" data-i18n="create.submit">Создать сделку</button>
 </div>
 
-<!-- ============ JOIN DEAL SHEET ============ -->
 <div class="sheet" id="sheetJoin" role="dialog" aria-modal="true" aria-label="Поиск сделки" aria-hidden="true" data-i18n-aria="join.aria">
   <div class="sheet-handle" aria-hidden="true"></div>
   <div class="field floating-field" id="joinField">
@@ -529,7 +538,6 @@
   <button class="btn btn-primary btn-block btn-sheet-main" id="btnFindDeal" type="button" data-i18n="join.submit">Найти сделку</button>
 </div>
 
-<!-- ============ GIFT PICKER SHEET ============ -->
 <div class="sheet sheet-stacked" id="sheetGifts" role="dialog" aria-modal="true" aria-label="Выбор подарка" aria-hidden="true" data-i18n-aria="gifts.aria">
   <div class="sheet-handle" aria-hidden="true"></div>
   <div class="sheet-heading">
@@ -542,13 +550,11 @@
   <div class="gift-list" id="giftList"></div>
 </div>
 
-<!-- ============ WITHDRAW SHEET ============ -->
 <div class="sheet" id="sheetWithdraw" role="dialog" aria-modal="true" aria-label="Вывод средств" aria-hidden="true" data-i18n-aria="withdraw.aria">
   <div class="sheet-handle" aria-hidden="true"></div>
   <div id="withdrawContent"></div>
 </div>
 
-<!-- ============ REQUISITES SHEET ============ -->
 <div class="sheet sheet-stacked" id="sheetReqs" role="dialog" aria-modal="true" aria-label="Реквизиты для выплат" aria-hidden="true" data-i18n-aria="reqs.title">
   <div class="sheet-handle" aria-hidden="true"></div>
   <div class="sheet-heading">
@@ -582,7 +588,6 @@
   <button class="btn btn-primary btn-block btn-sheet-main" id="btnSaveReq" type="button" data-i18n="reqs.save">Сохранить реквизиты</button>
 </div>
 
-<!-- ============ CONFIRM SHEET ============ -->
 <div class="sheet sheet-confirm" id="sheetConfirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" aria-hidden="true">
   <div class="sheet-handle" aria-hidden="true"></div>
   <h3 class="sheet-title" id="confirmTitle"></h3>
@@ -593,7 +598,6 @@
   </div>
 </div>
 
-<!-- ============ TOAST ============ -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
