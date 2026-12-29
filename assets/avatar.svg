@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <radialGradient id="aBg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(104 62) rotate(58) scale(190)">
+      <stop offset="0" stop-color="#2F6EBF"/>
+      <stop offset=".48" stop-color="#143B7A"/>
+      <stop offset="1" stop-color="#07172F"/>
+    </radialGradient>
+    <radialGradient id="aGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 136) rotate(90) scale(82 62)">
+      <stop offset="0" stop-color="#64DFFF" stop-opacity=".75"/>
+      <stop offset=".6" stop-color="#2B8CFF" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#1B4FBF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aIce1" x1="86" y1="60" x2="150" y2="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".32" stop-color="#C5F5FF"/>
+      <stop offset=".7" stop-color="#55C2FF"/>
+      <stop offset="1" stop-color="#226DE0"/>
+    </linearGradient>
+    <linearGradient id="aIce2" x1="98" y1="76" x2="132" y2="166" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E8FCFF"/>
+      <stop offset=".6" stop-color="#7BDAFF"/>
+      <stop offset="1" stop-color="#2E88F2"/>
+    </linearGradient>
+    <linearGradient id="aIce3" x1="126" y1="84" x2="168" y2="168" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#59C8FF"/>
+      <stop offset=".55" stop-color="#2B84EC"/>
+      <stop offset="1" stop-color="#1544A8"/>
+    </linearGradient>
+    <linearGradient id="aIce4" x1="68" y1="110" x2="114" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8CE4FF"/>
+      <stop offset="1" stop-color="#1C5FCB"/>
+    </linearGradient>
+    <filter id="aBlur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="aSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#03122E" flood-opacity=".55"/>
+    </filter>
+  </defs>
+
+  <rect width="240" height="240" fill="url(#aBg)"/>
+  <circle cx="120" cy="120" r="118" stroke="#8DC8FF" stroke-opacity=".22" stroke-width="2"/>
+  <ellipse cx="120" cy="140" rx="92" ry="74" fill="url(#aGlow)" filter="url(#aBlur)"/>
+
+  <!-- back ice shards -->
+  <path d="M52 172 67 102l20 34 8 50-43-14Z" fill="#2B6DCD" opacity=".62"/>
+  <path d="M174 94l24 24-8 60-30 8 14-92Z" fill="#2E76DB" opacity=".62"/>
+  <path d="M55 172l12-70 20 34" stroke="#8EDCFF" stroke-opacity=".45" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- main ice cluster -->
+  <g filter="url(#aSoft)">
+    <path d="M121 40 157 92l-11 65-28 52-31-48-15-61 49-60Z" fill="url(#aIce1)"/>
+    <path d="M76 100 121 40l8 55-20 39-33-34Z" fill="url(#aIce2)" opacity=".95"/>
+    <path d="M121 40l-8 55 17 15 27-18-36-52Z" fill="#B7F2FF" opacity=".85"/>
+    <path d="M76 100l33 34-15 27-18-61Z" fill="url(#aIce4)" opacity=".95"/>
+    <path d="M157 92l-27 18 16 47 23-17-12-48Z" fill="url(#aIce3)"/>
+    <path d="M130 110l16 47-28 52 12-99Z" fill="url(#aIce2)" opacity=".9"/>
+    <path d="M109 134l21-24-12 99-22-47 13-28Z" fill="#3B9BF5" opacity=".82"/>
+    <path d="M118 157l28-20-28 72-22-47 22-5Z" fill="#1D63D0" opacity=".9"/>
+  </g>
+
+  <!-- highlights & fractures -->
+  <g stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M121 44 113 96l17 14 23-16" stroke-opacity=".72" stroke-width="2.2"/>
+    <path d="M113 96 79 101l31 33 21 53 24-48 16-46" stroke-opacity=".32" stroke-width="1.6"/>
+    <path d="M89 116c8 2 16 8 21 16" stroke-opacity=".65" stroke-width="2.4"/>
+    <path d="M143 122c-4 9-8 19-10 31" stroke-opacity=".42" stroke-width="2"/>
+  </g>
+  <path d="M120 42 151 90l-10 24-7-44-14 38-33-11 33-55Z" fill="#FFFFFF" opacity=".28"/>
+
+  <!-- ice base -->
+  <ellipse cx="120" cy="199" rx="62" ry="14" fill="#9DE7FF" opacity=".35" filter="url(#aBlur)"/>
+  <path d="M62 198c16-8 34-8 48-3 18-11 46-11 66 2-19 11-43 15-67 13-19-1-35-4-47-12Z" fill="#5DBEFF" opacity=".55"/>
+
+  <!-- snow sparkles -->
+  <g fill="#FFFFFF">
+    <path d="M191 45l2.8 9.2L203 57l-9.2 2.8L191 69l-2.8-9.2L179 57l9.2-2.8L191 45Z" opacity=".95"/>
+    <path d="M46 68l2 6.6 6.6 2-6.6 2-2 6.6-2-6.6-6.6-2 6.6-2 2-6.6Z" opacity=".8"/>
+    <path d="M189 149l1.6 5 5 1.6-5 1.6-1.6 5-1.6-5-5-1.6 5-1.6 1.6-5Z" opacity=".74"/>
+    <circle cx="36" cy="132" r="2.2" opacity=".65"/>
+    <circle cx="206" cy="112" r="1.8" opacity=".7"/>
+    <circle cx="58" cy="38" r="1.6" opacity=".55"/>
+    <circle cx="168" cy="38" r="1.5" opacity=".5"/>
+  </g>
+</svg>

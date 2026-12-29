@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" id="themeColor" content="#17213c">
+  <meta name="description" content="RubUP — безопасные сделки с подарками Telegram: звёзды, GRAM и карта.">
+  <title>RubUP — сделки с подарками</title>
+  <link rel="icon" type="image/png" href="assets/logo_trim.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles-screens.css">
+  <link rel="stylesheet" href="styles-sheets.css">
+  <script src="assets/telegram-web-app.js" defer></script>
+  <script src="assets/lottie.min.js" defer></script>
+  <script src="assets/pepe-animation.js" defer></script>
+  <script src="i18n.js" defer></script>
+  <script src="db.js" defer></script>
+  <script src="base.js" defer></script>
+  <script src="flows.js" defer></script>
+  <script src="deal.js" defer></script>
+
+  <style>
+    /* ===== ПЕПЕ НА ЛЬДУ + ОТРАЖЕНИЕ ===== */
+    .banner{
+      position: relative;
+      overflow: hidden;
+    }
+
+    .banner-pepe-wrap{
+      position: absolute;
+      right: 4%;
+      bottom: 0;
+      width: 50%;
+      height: 96%;
+      pointer-events: none;
+      z-index: 3;
+      transition: transform .45s cubic-bezier(.22,1,.36,1);
+      will-change: transform;
+    }
+    .banner:hover .banner-pepe-wrap{ transform: scale(1.06); }
+    .banner:active .banner-pepe-wrap{ transform: scale(1.10); }
+
+    .banner-ice{
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 0;
+      height: 16%;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(190,230,255,.55) 0%, rgba(120,180,255,.25) 45%, transparent 75%);
+      filter: blur(3px);
+      z-index: 1;
+    }
+
+    .banner-pepe{
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .banner-pepe canvas,
+    .banner-pepe svg{
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    /* Отражение: перевёрнутая копия Пепе, размытая и угасающая книзу */
+    .banner-pepe-reflection{
+      position: absolute;
+      right: 4%;
+      bottom: 0;
+      width: 50%;
+      height: 36%;
+      pointer-events: none;
+      z-index: 2;
+      transform-origin: bottom center;
+      opacity: .42;
+      filter: blur(2.2px);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.25) 45%, transparent 85%);
+      mask-image: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.25) 45%, transparent 85%);
+      overflow: hidden;
+      transition: transform .45s cubic-bezier(.22,1,.36,1);
+    }
+
+    /* Внутренняя копия: сам контейнер с Пепе, отражённый по вертикали */
+    .banner-pepe-reflection .reflection-inner{
+      position: absolute;
+      inset: 0;
+      transform: scaleY(-1);
+      transform-origin: bottom center;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .banner-pepe-reflection .reflection-inner canvas,
+    .banner-pepe-reflection .reflection-inner svg{
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    .banner:hover .banner-pepe-reflection{ transform: scale(1.04); }
+    .banner:active .banner-pepe-reflection{ transform: scale(1.07); }
+  </style>
+</head>
+<body>
+
+<!-- ============ SVG SPRITE ============ -->
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gradStar" x1="6" y1="3" x2="26" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF29B"/>
+      <stop offset=".36" stop-color="#FFD33F"/>
+      <stop offset=".76" stop-color="#FFAD1F"/>
+      <stop offset="1" stop-color="#F08A0F"/>
+    </linearGradient>
+    <linearGradient id="gradGram" x1="7" y1="4" x2="25" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7CEBFF"/>
+      <stop offset=".5" stop-color="#2F91FF"/>
+      <stop offset="1" stop-color="#1957D8"/>
+    </linearGradient>
+    <linearGradient id="gradCard" x1="7" y1="4" x2="26" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A9F4FF"/>
+      <stop offset=".5" stop-color="#44B9FF"/>
+      <stop offset="1" stop-color="#1E7EE8"/>
+    </linearGradient>
+    <linearGradient id="gradSnow" x1="203" y1="0" x2="203" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".58" stop-color="#EFF5FF"/>
+      <stop offset="1" stop-color="#C9D7F2"/>
+    </linearGradient>
+  </defs>
+
+  <symbol id="i-star" viewBox="0 0 32 32">
+    <path d="M16 2.6c.55 0 1.05.31 1.3.82l3.58 7.25 8 1.16c1.18.17 1.65 1.63.8 2.46l-5.79 5.64 1.37 7.97c.2 1.17-1.03 2.06-2.08 1.51L16 25.58l-7.18 3.79c-1.05.55-2.28-.34-2.08-1.51l1.37-7.97-5.79-5.64c-.85-.83-.38-2.29.8-2.46l8-1.16 3.58-7.25c.25-.51.75-.82 1.3-.82Z" fill="url(#gradStar)" stroke="#E89812" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M16 5.9c.15 0 .29.09.36.23l3.04 6.15c.1.2.28.34.5.37l6.78.98c.33.05.46.45.22.67l-4.9 4.77a.7.7 0 0 0-.2.61l1.15 6.75c.06.33-.28.58-.58.42L16.28 23.7a.69.69 0 0 0-.56 0l-6.09 3.2c-.3.16-.63-.09-.58-.42l1.15-6.75a.7.7 0 0 0-.2-.61l-4.9-4.77c-.23-.22-.1-.62.23-.67l6.77-.98c.22-.03.4-.17.5-.37l3.04-6.15A.4.4 0 0 1 16 5.9Z" fill="#FFF3AA" opacity=".4"/>
+    <path d="M10.8 9.5c.55-1.2 1.65-2.1 2.95-2.35" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-gram" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="14" fill="url(#gradGram)"/>
+    <circle cx="16" cy="16" r="13.2" stroke="#C5F2FF" stroke-opacity=".55" stroke-width="1"/>
+    <path d="M16 6.2 23.6 16 16 20.4 8.4 16 16 6.2Z" fill="#FFFFFF"/>
+    <path d="M8.4 16 16 6.2l-2.7 9.8 2.7 4.4L8.4 16Z" fill="#D5F2FF" opacity=".88"/>
+    <path d="M16 21.7 23.6 17.3 16 26 8.4 17.3 16 21.7Z" fill="#E1F7FF" opacity=".96"/>
+    <path d="M16 6.2 23.6 16 16 20.4 8.4 16 16 6.2Z" stroke="#F2FCFF" stroke-opacity=".8" stroke-width=".6" stroke-linejoin="round"/>
+    <path d="M11 10.5c1.2-1.4 2.7-2.3 4.4-2.6" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-card" viewBox="0 0 32 32">
+    <rect x="2.6" y="6" width="26.8" height="20" rx="5" fill="url(#gradCard)" stroke="#C9F5FF" stroke-opacity=".72" stroke-width=".8"/>
+    <path d="M3.1 11.1h25.8v4.1H3.1z" fill="#123C86" opacity=".84"/>
+    <rect x="7" y="17.8" width="5.5" height="4.3" rx="1.1" fill="#FFE89B" stroke="#D59D37" stroke-width=".65"/>
+    <path d="M9.75 18v4M7.2 19.95h5.1M7.5 18.5l4.4 2.9M11.9 18.5l-4.4 2.9" fill="none" stroke="#D8AD4B" stroke-width=".5"/>
+    <path d="M16.2 19h8.2M16.2 21.3h5.8" stroke="#E9FAFF" stroke-opacity=".9" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="24.6" cy="22.8" r="1.1" fill="#FFF4C4"/>
+    <path d="M7.3 7.6h8" stroke="#FFFFFF" stroke-opacity=".45" stroke-width=".8" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-globe" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3Z"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-contrast" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/>
+    <path d="M12 3a9 9 0 0 1 0 18V3Z" fill="currentColor"/>
+  </symbol>
+
+  <symbol id="i-chevron-down" viewBox="0 0 24 24">
+    <path d="m6.5 9.5 5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-chevron-left" viewBox="0 0 24 24">
+    <path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-chevron-right" viewBox="0 0 24 24">
+    <path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-copy" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.6"/>
+      <path d="M15.5 8.5V6.6A2.6 2.6 0 0 0 12.9 4H6.6A2.6 2.6 0 0 0 4 6.6v6.3a2.6 2.6 0 0 0 2.6 2.6h1.9"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="8.2" r="4"/>
+      <path d="M4.6 20c.8-3.5 3.7-5.4 7.4-5.4s6.6 1.9 7.4 5.4"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7.4V12l3.1 1.9"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m4.8 12.6 4.3 4.3L19.2 6.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-check-circle" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="m8 12.2 2.8 2.8 5.4-5.5"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-warning" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.7 21.4 19.8H2.6L12 3.7Z"/>
+      <path d="M12 9.3v4.5M12 16.9h.01"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-shield" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.2 19 5.9v5.5c0 4.3-2.8 7.6-7 9.3-4.2-1.7-7-5-7-9.3V5.9l7-2.7Z"/>
+      <path d="m8.8 12 2.2 2.2 4.2-4.4"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-x" viewBox="0 0 24 24">
+    <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-plus" viewBox="0 0 24 24">
+    <path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-pencil" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20l1-4.6L16.4 4a2.1 2.1 0 0 1 3 3L8 18.4 4 20Z"/>
+      <path d="m14.5 6 3 3"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-login" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m10 16.5 4.5-4.5L10 7.5M14.5 12H3.5"/>
+      <path d="M14.5 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-gift" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="8" width="17" height="4.2" rx="1.2"/>
+      <path d="M5.2 12.2v7.2A1.6 1.6 0 0 0 6.8 21h10.4a1.6 1.6 0 0 0 1.6-1.6v-7.2M12 8v13"/>
+      <path d="M12 8C10.7 5.1 8.8 3.6 7.1 4.5 5.4 5.3 6.1 7.3 9 8h3Zm0 0c1.3-2.9 3.2-4.4 4.9-3.5 1.7.8 1 2.8-1.9 3.5h-3Z"/>
+    </g>
+  </symbol>
+
+  <symbol id="i-lock" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="10" width="15" height="10.5" rx="3"/>
+      <path d="M8 10V7.5a4 4 0 0 1 8 0V10M12 14.2v2.2"/>
+    </g>
+  </symbol>
+</svg>
+
+<div class="app" id="app">
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <!-- ============ HEADER ============ -->
+  <header class="topbar">
+    <button class="brand" id="brandBtn" type="button" aria-label="RubUP — на главную" data-i18n-aria="brand.aria">
+      <img src="assets/logo_trim.png" alt="RubUP">
+    </button>
+    <div class="top-actions">
+      <button class="chip chip-balance" id="balanceChip" type="button" aria-label="Баланс: Звёзды 100. Выбрать валюту" aria-haspopup="true" aria-expanded="false" aria-controls="currencyPop">
+        <span class="chip-ico" id="chipIcon"></span>
+        <b id="headerBalance">100</b>
+        <svg class="ico s12 chip-caret" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+      </button>
+      <button class="chip chip-lang" id="langBtn" type="button" aria-label="Язык интерфейса: русский" aria-haspopup="true" aria-expanded="false" aria-controls="langPop">
+        <svg class="ico s17" aria-hidden="true"><use href="#i-globe"></use></svg>
+        <span id="langShort">RU</span>
+      </button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Переключить тему" data-i18n-aria="theme.aria">
+        <svg class="ico s20" aria-hidden="true"><use href="#i-contrast"></use></svg>
+      </button>
+      <button class="avatar-btn" id="avatarBtn" type="button" aria-label="Открыть профиль" data-i18n-aria="avatar.aria">
+        <img id="headerAvatar" src="assets/avatar.svg" alt="">
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ CURRENCY & LANGUAGE POPOVERS ============ -->
+  <div class="currency-pop" id="currencyPop" role="dialog" aria-label="Валюта" aria-hidden="true"></div>
+  <div class="lang-pop" id="langPop" role="dialog" aria-label="Язык интерфейса" aria-hidden="true"></div>
+
+  <main class="main" id="main">
+
+    <!-- ============ HOME ============ -->
+    <section class="view" id="view-home" aria-label="Главная" data-i18n-aria="home.aria">
+      <div class="banner">
+        <img class="banner-bg" id="bannerImg" src="assets/banner_long.png" alt="Зимний пейзаж с домиком и ёлкой" data-i18n-alt="banner.alt">
+        <svg class="banner-garland" viewBox="0 0 360 44" preserveAspectRatio="none" aria-hidden="true">
+          <path class="garland-wire" d="M4 5 C54 24 98 32 142 30 C194 28 240 12 356 4"/>
+          <g class="garland-bulbs">
+            <circle class="bulb bulb-red" cx="30" cy="14" r="3"/>
+            <circle class="bulb bulb-gold" cx="64" cy="23" r="3"/>
+            <circle class="bulb bulb-cyan" cx="100" cy="29" r="3"/>
+            <circle class="bulb bulb-red" cx="138" cy="31" r="3"/>
+            <circle class="bulb bulb-gold" cx="178" cy="29" r="3"/>
+            <circle class="bulb bulb-cyan" cx="218" cy="23" r="3"/>
+            <circle class="bulb bulb-red" cx="260" cy="15" r="3"/>
+            <circle class="bulb bulb-gold" cx="305" cy="8" r="3"/>
+            <circle class="bulb bulb-cyan" cx="340" cy="5" r="3"/>
+          </g>
+        </svg>
+        <div class="banner-copy">
+          <div class="banner-line1" data-i18n="banner.l1">Фиксированная</div>
+          <div class="banner-line2" data-i18n="banner.l2">комиссия</div>
+          <div class="banner-line3" data-i18n="banner.l3">5% от суммы сделки.</div>
+        </div>
+
+        <!-- ОТРАЖЕНИЕ ПЕПЕ (перевёрнутая копия) -->
+        <div class="banner-pepe-reflection" id="bannerPepeReflection" aria-hidden="true">
+          <div class="reflection-inner" id="bannerPepeReflectionInner"></div>
+        </div>
+
+        <!-- ПЕПЕ НА ЛЬДУ -->
+        <div class="banner-pepe-wrap" aria-hidden="true">
+          <div class="banner-ice"></div>
+          <div class="banner-pepe" id="bannerPepe"></div>
+        </div>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick-card quick-create" id="quickCreate" type="button" aria-label="Создать сделку" data-i18n-aria="quick.create.aria">
+          <img src="assets/banner_short2.png" alt="">
+          <span class="quick-shade"></span>
+          <span class="quick-label" data-i18n="quick.create">Создать сделку</span>
+        </button>
+        <button class="quick-card quick-join" id="quickJoin" type="button" aria-label="Присоединиться к сделке" data-i18n-aria="quick.join.aria">
+          <img src="assets/banner_short1.png" alt="">
+          <span class="quick-shade"></span>
+          <span class="quick-label" data-i18n="quick.join">Присоединиться</span>
+        </button>
+      </div>
+
+      <div class="deal-list" id="dealList" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ DEAL (dynamic) ============ -->
+    <section class="view" id="view-deal" aria-label="Сделка" data-i18n-aria="deal.aria" hidden></section>
+
+    <!-- ============ WALLET ============ -->
+    <section class="view" id="view-wallet" aria-label="Кошелёк" data-i18n-aria="wallet.aria" hidden>
+      <div class="page-actions">
+        <button class="btn btn-primary btn-block" id="btnWithdraw" type="button" data-i18n="wallet.withdraw">Вывод</button>
+        <button class="btn btn-secondary btn-block" id="btnRequisites" type="button" data-i18n="wallet.requisites">Реквизиты</button>
+      </div>
+
+      <div class="card wallet-card">
+        <div class="wallet-row">
+          <span class="wallet-ico" data-currency-icon="stars" data-size="s32"></span>
+          <span class="wallet-name" data-i18n="wallet.stars">Звёзды</span>
+          <span class="wallet-value" id="walletStars">100</span>
+        </div>
+        <div class="wallet-row">
+          <span class="wallet-ico" data-currency-icon="gram" data-size="s38"></span>
+          <span class="wallet-name">GRAM</span>
+          <span class="wallet-value" id="walletGram">0</span>
+        </div>
+        <button class="wallet-row wallet-row-btn" id="walletCardRow" type="button" aria-label="Выплаты на карту, открыть вывод" data-i18n-aria="wallet.card.aria">
+          <span class="wallet-ico" data-currency-icon="card" data-size="s30"></span>
+          <span class="wallet-meta">
+            <span class="wallet-name" data-i18n="wallet.card">Карта</span>
+            <span class="wallet-sub" data-i18n="wallet.card.sub">RUB, KZT, UAH, BYN,<br>AZN, AMD, EUR, UZS</span>
+          </span>
+          <svg class="ico s18 wallet-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </div>
+
+      <button class="card req-pay-card" id="walletReqCard" type="button">
+        <span class="req-pay-avatar"><svg class="ico s22" aria-hidden="true"><use href="#i-user"></use></svg></span>
+        <span class="req-pay-meta">
+          <span class="req-pay-title" data-i18n="reqs.title">Реквизиты для выплат</span>
+          <span class="req-pay-sub" id="walletReq">@uraganhokae</span>
+        </span>
+        <svg class="ico s18 req-pay-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+      </button>
+
+      <div class="card help-card">
+        <span class="help-title" data-i18n="help.title">Помощь</span>
+        <button class="handle-copy" type="button" data-copy="@otc_bank" data-copy-msg="Ник @otc_bank скопирован" aria-label="Скопировать ник поддержки @otc_bank">
+          <span>@otc_bank</span>
+          <svg class="ico s20" aria-hidden="true"><use href="#i-copy"></use></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ PROFILE ============ -->
+    <section class="view" id="view-profile" aria-label="Профиль" data-i18n-aria="profile.aria" hidden>
+      <div class="card profile-card">
+        <div class="profile-head">
+          <span class="profile-avatar"><img id="profileAvatar" src="assets/avatar.svg" alt=""></span>
+          <span class="profile-meta">
+            <span class="profile-name" id="profileName">藍色的</span>
+            <span class="profile-handle" id="profileHandle">@truebarp</span>
+          </span>
+        </div>
+        <div class="profile-balance">
+          <div class="balance-caption" data-i18n="profile.balance">Баланс</div>
+          <div class="balance-value">
+            <span data-currency-icon="stars" data-size="s32"></span>
+            <span id="profileBalance">100</span>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button class="btn btn-primary" type="button" data-goto="wallet" data-i18n="profile.go.wallet">Кошелёк</button>
+          <button class="btn btn-secondary" type="button" data-goto="home" data-i18n="profile.go.deals">Сделки</button>
+        </div>
+      </div>
+
+      <div class="card payout-card">
+        <div class="payout-head">
+          <span class="payout-title" data-i18n="reqs.title">Реквизиты для выплат</span>
+        </div>
+        <div class="payout-req">
+          <span data-currency-icon="stars" data-size="s32"></span>
+          <span class="payout-req-meta">
+            <span class="payout-req-label" data-i18n="profile.req.label">Юзернейм для звезд</span>
+            <span class="payout-req-value" id="profileReq">@truebarp</span>
+          </span>
+        </div>
+        <div class="dashed-divider"></div>
+        <button class="btn btn-primary btn-block btn-edit" id="btnEditReq" type="button">
+          <svg class="ico s18" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span data-i18n="profile.editReq">Изменить реквизиты</span>
+        </button>
+      </div>
+
+      <div class="card help-card">
+        <span class="help-title" data-i18n="help.title">Помощь</span>
+        <button class="handle-copy" type="button" data-copy="@otc_bank" data-copy-msg="Ник @otc_bank скопирован" aria-label="Скопировать ник поддержки @otc_bank">
+          <span>@otc_bank</span>
+          <svg class="ico s20" aria-hidden="true"><use href="#i-copy"></use></svg>
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ============ TABBAR ============ -->
+  <nav class="tabbar-dock" aria-label="Основная навигация" data-i18n-aria="nav.aria">
+    <div class="tabbar">
+      <div class="tabbar-snow" aria-hidden="true">
+        <svg viewBox="0 0 406 42" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="snowFill" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="40">
+              <stop offset="0" stop-color="#FFFFFF"/>
+              <stop offset=".58" stop-color="#F8FBFF"/>
+              <stop offset="1" stop-color="#DDE8FA"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#snowFill)" d="
+            M 0 42
+            C 3 35 11 30 22 29
+            C 30 28.5 35 24 43 21
+            C 52 20 61 21 72 22
+            C 84 23 94 20 106 20
+            C 118 20 128 23 139 23
+            C 150 23 159 19 170 19
+            C 180 19 187 23 195 24
+            C 205 25 214 21 224 20
+            C 236 19 245 23 256 24
+            C 267 25 276 21 287 20
+            C 299 19 308 23 319 24
+            C 331 25 341 21 352 21
+            C 365 21 375 28 384 29
+            C 394 30 402 35 406 42
+            C 402 38 394 34 384 31
+            C 371 30.5 361 30.5 350 30.8
+            C 337 31 327 30.8 316 30.8
+            C 312 30.8 310 31.4 309 32.5
+            C 308 34.3 305.7 35 303.2 34.8
+            C 300.8 34.6 299 33.5 298.2 32
+            C 297.5 30.8 295.6 30.5 292 30.7
+            C 277 31 264 30.7 250 30.8
+            C 236 30.9 222 31.2 210 30.8
+            C 206 30.7 204 31.3 203 32.7
+            C 201.8 34.8 199.4 35.5 197 35.3
+            C 194.5 35.1 192.7 34 191.8 32.4
+            C 191 31 189 30.6 185 30.8
+            C 170 31 157 30.8 143 30.8
+            C 129 30.8 115 31.1 108 30.8
+            C 104 30.7 102 31.2 101 32.6
+            C 100 34.2 97.8 34.8 95.5 34.6
+            C 93.2 34.4 91.5 33.4 90.7 32
+            C 90 30.8 88 30.5 84 30.7
+            C 67 31 54 30.7 42 30.8
+            C 30 31 21 30.8 14 31
+            C 7 31.2 3 37 0 42 Z"/>
+        </svg>
+      </div>
+      <span class="tab-indicator" id="tabInd" aria-hidden="true"></span>
+      <button class="tab is-active" type="button" data-tab="home" aria-current="page" data-i18n="tab.home">Сделки</button>
+      <button class="tab" type="button" data-tab="wallet" data-i18n="tab.wallet">Кошелёк</button>
+      <button class="tab" type="button" data-tab="profile" data-i18n="tab.profile">Профиль</button>
+    </div>
+  </nav>
+</div>
+
+<!-- ============ SCRIM ============ -->
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+
+<!-- ============ CREATE DEAL SHEET ============ -->
+<div class="sheet" id="sheetCreate" role="dialog" aria-modal="true" aria-label="Создание сделки" aria-hidden="true" data-i18n-aria="create.aria">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="field" id="giftLinkField">
+    <input id="giftLink" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка на подарок" aria-label="Ссылка на подарок" data-i18n-ph="gift.link.placeholder" data-i18n-aria="gift.link.aria">
+    <button class="paste-btn" type="button" data-paste="giftLink" data-i18n="paste.btn">Вставить</button>
+  </div>
+  <p class="field-error" id="giftLinkError" role="alert" hidden></p>
+
+  <div class="chosen-gift" id="giftChosen" hidden>
+    <span class="chosen-gift-art" id="giftChosenArt"><span class="gift-fallback" aria-hidden="true">🎁</span></span>
+    <span class="chosen-gift-meta">
+      <span class="chosen-gift-title" id="giftChosenTitle">PlushPepe #555</span>
+      <span class="chosen-gift-note" data-i18n="gift.chosen.note">Подарок прикреплён к сделке</span>
+    </span>
+    <button class="icon-ghost" id="removeGift" type="button" aria-label="Убрать выбранный подарок" data-i18n-aria="gift.remove.aria">
+      <svg class="ico s18" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </div>
+
+  <button class="btn btn-soft btn-block add-gift-btn" id="openGiftPicker" type="button">
+    <svg class="ico s20" aria-hidden="true"><use href="#i-plus"></use></svg>
+    <span data-i18n="gift.add">Добавить подарок</span>
+  </button>
+
+  <div class="sheet-label" data-i18n="pay.label">Способ оплаты</div>
+  <div class="pay-grid" role="radiogroup" aria-label="Способ оплаты" data-i18n-aria="pay.label">
+    <button class="pay-tile is-active" type="button" data-pay="stars" role="radio" aria-checked="true">
+      <span data-currency-icon="stars" data-size="s30"></span>
+      <span data-i18n="pay.stars">Звёзды</span>
+    </button>
+    <button class="pay-tile" type="button" data-pay="gram" role="radio" aria-checked="false">
+      <span data-currency-icon="gram" data-size="s36"></span>
+      <span>GRAM</span>
+    </button>
+    <button class="pay-tile" type="button" data-pay="card" role="radio" aria-checked="false">
+      <span data-currency-icon="card" data-size="s29"></span>
+      <span data-i18n="pay.card">На карту</span>
+    </button>
+  </div>
+
+  <div class="field amount-field" id="amountField">
+    <input id="dealAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="Сумма сделки" aria-label="Сумма сделки" data-i18n-ph="amount.placeholder" data-i18n-aria="amount.aria">
+    <span class="amount-suffix" id="amountSuffix" aria-hidden="true">
+      <svg class="ico s24 glow-star"><use href="#i-star"></use></svg>
+    </span>
+  </div>
+  <p class="field-error" id="amountError" role="alert" hidden></p>
+
+  <button class="btn btn-primary btn-block btn-sheet-main" id="btnCreateDeal" type="button" data-i18n="create.submit">Создать сделку</button>
+</div>
+
+<!-- ============ JOIN DEAL SHEET ============ -->
+<div class="sheet" id="sheetJoin" role="dialog" aria-modal="true" aria-label="Поиск сделки" aria-hidden="true" data-i18n-aria="join.aria">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="field floating-field" id="joinField">
+    <div class="float-wrap">
+      <input id="joinCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка или код сделки" aria-label="Ссылка или код сделки" data-i18n-ph="join.placeholder" data-i18n-aria="join.label">
+      <label for="joinCode" data-i18n="join.label">Ссылка или код сделки</label>
+    </div>
+    <button class="paste-btn" type="button" data-paste="joinCode" data-i18n="paste.btn">Вставить</button>
+  </div>
+  <p class="field-error" id="joinError" role="alert" hidden></p>
+  <button class="btn btn-primary btn-block btn-sheet-main" id="btnFindDeal" type="button" data-i18n="join.submit">Найти сделку</button>
+</div>
+
+<!-- ============ GIFT PICKER SHEET ============ -->
+<div class="sheet sheet-stacked" id="sheetGifts" role="dialog" aria-modal="true" aria-label="Выбор подарка" aria-hidden="true" data-i18n-aria="gifts.aria">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-heading">
+    <h3 class="sheet-title" data-i18n="gifts.title">Выберите подарок</h3>
+    <button class="icon-ghost" type="button" data-close-sheet aria-label="Закрыть выбор подарка" data-i18n-aria="gifts.close">
+      <svg class="ico s20" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </div>
+  <p class="sheet-desc" data-i18n="gifts.desc">Ссылка на подарок и сумма подставятся автоматически — их можно изменить.</p>
+  <div class="gift-list" id="giftList"></div>
+</div>
+
+<!-- ============ WITHDRAW SHEET ============ -->
+<div class="sheet" id="sheetWithdraw" role="dialog" aria-modal="true" aria-label="Вывод средств" aria-hidden="true" data-i18n-aria="withdraw.aria">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div id="withdrawContent"></div>
+</div>
+
+<!-- ============ REQUISITES SHEET ============ -->
+<div class="sheet sheet-stacked" id="sheetReqs" role="dialog" aria-modal="true" aria-label="Реквизиты для выплат" aria-hidden="true" data-i18n-aria="reqs.title">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-heading">
+    <h3 class="sheet-title" data-i18n="reqs.title">Реквизиты для выплат</h3>
+    <button class="icon-ghost" type="button" data-close-sheet aria-label="Закрыть реквизиты" data-i18n-aria="reqs.close">
+      <svg class="ico s20" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </div>
+  <p class="sheet-desc" data-i18n="reqs.desc">Укажите, куда переводить средства после завершения сделок.</p>
+
+  <label class="form-label" for="reqStar" data-i18n="reqs.star">Юзернейм для звёзд</label>
+  <div class="field">
+    <input id="reqStar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username">
+  </div>
+
+  <label class="form-label" for="reqGram" data-i18n="reqs.gram">Кошелёк GRAM</label>
+  <div class="field">
+    <input id="reqGram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="UQ… или @username" data-i18n-ph="reqs.gram.ph">
+  </div>
+
+  <label class="form-label" for="reqCard" data-i18n="reqs.card">Номер карты</label>
+  <div class="field">
+    <input id="reqCard" type="text" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000">
+  </div>
+
+  <label class="form-label" for="reqPhone" data-i18n="reqs.phone">Телефон получателя</label>
+  <div class="field">
+    <input id="reqPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="+7 900 000-00-00">
+  </div>
+
+  <button class="btn btn-primary btn-block btn-sheet-main" id="btnSaveReq" type="button" data-i18n="reqs.save">Сохранить реквизиты</button>
+</div>
+
+<!-- ============ CONFIRM SHEET ============ -->
+<div class="sheet sheet-confirm" id="sheetConfirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" aria-hidden="true">
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <h3 class="sheet-title" id="confirmTitle"></h3>
+  <p class="sheet-text" id="confirmText"></p>
+  <div class="confirm-actions">
+    <button class="btn btn-secondary btn-block" id="confirmCancel" type="button" data-i18n="confirm.cancel">Назад</button>
+    <button class="btn btn-primary btn-block" id="confirmOk" type="button" data-i18n="confirm.ok">Подтвердить</button>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>
