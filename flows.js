@@ -226,8 +226,9 @@
     R.renderHome();
     R.closeAllSheets();
 
+    // синхронизация с ботом
     await apiPost("/api/deal", {
-      code: deal.code,
+      code: deal.code.toUpperCase(),
       title: deal.title,
       amount: deal.amount,
       currency: deal.currency,
