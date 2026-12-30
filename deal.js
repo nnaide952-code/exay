@@ -10,8 +10,12 @@
 
   let pollTimer = null;
 
+  function normCode(code) {
+    return String(code || "").trim().replace(/^#/, "").toUpperCase();
+  }
+
   function dealLink(d) {
-    return `https://t.me/rubup_bot/app?startapp=deal_${d.code}`;
+    return `https://t.me/RubUpBotApp?startapp=deal_${normCode(d.code)}`;
   }
   function roleOf(d) {
     const myId = R.state.id;
@@ -74,6 +78,7 @@
 
   function inviteCard(d) {
     const link = dealLink(d);
+    const code = normCode(d.code);
     return `
       <div class="invite-card">
         <div class="invite-row">
@@ -86,9 +91,9 @@
         <div class="invite-row">
           <span class="invite-meta">
             <span class="invite-label">${R.t("deal.invite.code")}</span>
-            <span class="invite-value">${escapeHtml(d.code)}</span>
+            <span class="invite-value">${escapeHtml(code)}</span>
           </span>
-          <button class="copy-btn" type="button" data-copy="${escapeHtml(d.code)}" data-copy-msg="${escapeHtml(R.t("deal.invite.codeCopied"))}" aria-label="${escapeHtml(R.t("deal.invite.copyCode.aria"))}">${ico("copy", "s18")}</button>
+          <button class="copy-btn" type="button" data-copy="${escapeHtml(code)}" data-copy-msg="${escapeHtml(R.t("deal.invite.codeCopied"))}" aria-label="${escapeHtml(R.t("deal.invite.copyCode.aria"))}">${ico("copy", "s18")}</button>
         </div>
       </div>`;
   }
@@ -398,6 +403,7 @@
     const d = R.state.deals.find((x) => x.id === R.currentDealId);
     if (!d) return;
     const role = roleOf(d);
+    const code = normCode(d.code);
     const refresh = () => {
       R.saveState();
       R.refreshAll();
@@ -410,7 +416,7 @@
         withBuyer(d, R.state.id, R.state.profile.name);
         d.status = "awaiting_payment";
         refresh();
-        if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${d.code}/join`, { buyerId: R.state.id, buyerName: R.state.profile.name }).catch(() => {});
+        if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${code}/join`, { buyerId: R.state.id, buyerName: R.state.profile.name }).catch(() => {});
         toast("Вы присоединились к сделке. Оплатите её, чтобы продолжить");
         return;
       }
@@ -433,7 +439,7 @@
       case "confirm-receipt": {
         if (role !== "buyer" || d.status !== "awaiting_receipt") return;
         completeDeal(d);
-        if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${d.code}/confirm-receipt`, {}).catch(() => {});
+        if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${code}/confirm-receipt`, {}).catch(() => {});
         return;
       }
       case "cancel": {
@@ -453,7 +459,7 @@
             R.saveState();
             R.refreshAll();
             if (R.currentDealId === dealId) renderDeal();
-            if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${cur.code}/cancel`, {}).catch(() => {});
+            if (typeof R.apiPost === "function") R.apiPost(`/api/deal/${normCode(cur.code)}/cancel`, {}).catch(() => {});
             toast("Сделка отменена");
           }
         });
@@ -467,11 +473,12 @@
   function startPoll(code) {
     stopPoll();
     if (typeof R.apiGet !== "function") return;
+    const c = normCode(code);
     pollTimer = setInterval(async () => {
       try {
-        const remote = await R.apiGet("/api/deal/" + String(code).toUpperCase());
+        const remote = await R.apiGet("/api/deal/" + c);
         if (!remote || !remote.code) return;
-        const local = R.state.deals.find((x) => String(x.code).toLowerCase() === String(remote.code).toLowerCase());
+        const local = R.state.deals.find((x) => normCode(x.code) === normCode(remote.code));
         if (!local) return;
         if (remote.status && remote.status !== local.status) {
           local.status = remote.status;
