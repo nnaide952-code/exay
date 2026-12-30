@@ -8,6 +8,10 @@
 
   const API = (window.RUBUP_API || "").replace(/\/+$/, "");
 
+  function normCode(code) {
+    return String(code || "").trim().replace(/^#/, "").toUpperCase();
+  }
+
   async function apiPost(path, body) {
     if (!API) return null;
     try {
@@ -226,9 +230,8 @@
     R.renderHome();
     R.closeAllSheets();
 
-    // синхронизация с ботом
     await apiPost("/api/deal", {
-      code: deal.code.toUpperCase(),
+      code: normCode(deal.code),
       title: deal.title,
       amount: deal.amount,
       currency: deal.currency,
@@ -354,7 +357,7 @@
     const code = extractDealCode(raw);
     if (!code || code.length < 6) return null;
     return R.state.deals.find((d) => {
-      const dc = String(d.code || "").toLowerCase();
+      const dc = normCode(d.code).toLowerCase();
       const di = String(d.id || "").toLowerCase();
       const shortId = di.replace(/^deal[_-]/, "");
       return dc === code || di === code || shortId === code;
@@ -370,11 +373,11 @@
     if (!deal && API) {
       const code = extractDealCode(raw);
       if (code && code.length >= 6) {
-        const remote = await apiGet("/api/deal/" + code.toUpperCase());
+        const remote = await apiGet("/api/deal/" + normCode(code));
         if (remote && remote.code) {
           deal = {
             id: "deal_" + String(remote.code).toLowerCase(),
-            code: String(remote.code).toLowerCase(),
+            code: normCode(remote.code),
             title: remote.title,
             amount: remote.amount,
             currency: remote.currency,
